@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — Conveyor Scan</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0F1A;--panel:#111827;--panel2:#1A2235;--border:#1E2D45;
+  --accent:#00D4FF;--green:#00FF9D;--orange:#FF6B35;--text:#E8EDF5;--muted:#6B7A99;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'IBM Plex Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1300px;margin:0 auto;padding:20px}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 22px;margin-bottom:20px;position:relative;overflow:hidden}
+nav::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--green));animation:slide 3s linear infinite;background-size:200%}
+@keyframes slide{0%{background-position:0%}100%{background-position:200%}}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-ico{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--green));display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo h1{font-size:15px;font-weight:700}
+.logo span{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono'}
+.nav-links{display:flex;gap:6px}
+.nav-link{padding:7px 15px;border-radius:8px;font-size:12px;font-weight:500;text-decoration:none;color:var(--muted);border:1px solid transparent;transition:all .2s}
+.nav-link:hover{color:var(--text);border-color:var(--border)}
+.nav-link.active{color:var(--accent);background:rgba(0,212,255,.08);border-color:rgba(0,212,255,.2)}
+.live{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--green);background:rgba(0,255,157,.07);padding:6px 12px;border-radius:20px;border:1px solid rgba(0,255,157,.2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+#clock{font-family:'IBM Plex Mono';font-size:12px;color:var(--muted)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.stat:hover{transform:translateY(-2px);border-color:var(--accent)}
+.stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:0 0 10px 10px}
+.stat:nth-child(1)::after{background:var(--accent)}
+.stat:nth-child(2)::after{background:var(--green)}
+.stat:nth-child(3)::after{background:var(--orange)}
+.stat:nth-child(4)::after{background:#FFD700}
+.stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.stat-val{font-size:28px;font-weight:700;font-family:'IBM Plex Mono';line-height:1}
+.stat-sub{font-size:10px;color:var(--muted);margin-top:5px}
+
+/* MAIN GRID */
+.grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+
+/* PANEL */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.phd{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--border);background:var(--panel2)}
+.phd-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.badge{font-size:10px;font-family:'IBM Plex Mono';background:rgba(0,212,255,.08);color:var(--accent);padding:3px 9px;border-radius:20px;border:1px solid rgba(0,212,255,.2)}
+
+/* DATE BAR */
+.datebar{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--border);background:rgba(26,34,53,.5)}
+#date-display{font-family:'IBM Plex Mono';font-size:12px;color:var(--accent)}
+.datebar span{font-size:11px;color:var(--muted)}
+
+/* TABLE */
+.tbl-wrap{max-height:460px;overflow-y:auto}
+.tbl-wrap::-webkit-scrollbar{width:5px}
+.tbl-wrap::-webkit-scrollbar-track{background:var(--bg)}
+.tbl-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{position:sticky;top:0;z-index:2}
+thead th{background:var(--panel2);padding:9px 15px;text-align:left;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(30,45,69,.4);transition:background .15s;animation:fadeIn .25s ease}
+tbody tr:hover{background:rgba(0,212,255,.04)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+td{padding:9px 15px}
+.td-seq{font-family:'IBM Plex Mono';font-size:12px;color:var(--muted);text-align:center}
+.td-time{font-family:'IBM Plex Mono';font-size:11px;color:var(--muted)}
+.td-code{font-family:'IBM Plex Mono';font-size:11px;color:var(--accent)}
+.td-name{font-weight:500}
+.lane-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.lane-ซ้าย{background:rgba(0,212,255,.12);color:var(--accent);border:1px solid rgba(0,212,255,.25)}
+.lane-กลาง{background:rgba(0,255,157,.12);color:var(--green);border:1px solid rgba(0,255,157,.25)}
+.lane-ขวา{background:rgba(255,107,53,.12);color:var(--orange);border:1px solid rgba(255,107,53,.25)}
+.lane-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* SIDEBAR */
+.side{display:flex;flex-direction:column;gap:14px}
+.daily-list{padding:10px;display:flex;flex-direction:column;gap:8px;max-height:310px;overflow-y:auto}
+.day-card{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:13px 15px;transition:border-color .2s}
+.day-card:hover{border-color:var(--accent)}
+.day-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.day-date{font-size:13px;font-weight:600}
+.day-total{font-family:'IBM Plex Mono';font-size:14px;font-weight:700;color:var(--green)}
+.day-meta{display:flex;gap:14px}
+.day-meta span{font-size:11px;color:var(--muted)}
+.day-meta b{color:var(--text);font-weight:500}
+
+/* EMPTY */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:12px}
+.empty-ico{font-size:28px;margin-bottom:8px}
+
+/* TOAST */
+#toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--green);color:var(--green);padding:11px 18px;border-radius:8px;font-size:12px;font-family:'IBM Plex Mono';transform:translateY(70px);opacity:0;transition:all .3s;z-index:100}
+#toast.show{transform:translateY(0);opacity:1}
+
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="logo">
+    <div class="logo-ico">📦</div>
+    <div>
+      <h1>Conveyor Scan System</h1>
+      <span>Barcode Sorting Dashboard</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link active">📋 Dashboard</a>
+    <a href="/products" class="nav-link">🗂️ จัดการสินค้า</a>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="live"><div class="dot"></div>LIVE</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</nav>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat"><div class="stat-label">สแกนวันนี้</div><div class="stat-val" id="s-count">—</div><div class="stat-sub">รายการ</div></div>
+  <div class="stat"><div class="stat-label">ลำดับล่าสุด</div><div class="stat-val" id="s-seq">—</div><div class="stat-sub">ชิ้นที่</div></div>
+  <div class="stat"><div class="stat-label">สินค้าในระบบ</div><div class="stat-val" id="s-products">—</div><div class="stat-sub">รายการที่ลงทะเบียน</div></div>
+  <div class="stat"><div class="stat-label">วันที่มีข้อมูล</div><div class="stat-val" id="s-days">—</div><div class="stat-sub">วัน</div></div>
+</div>
+
+<div class="grid">
+  <!-- Table -->
+  <div class="panel">
+    <div class="phd">
+      <div class="phd-title">📋 รายการสแกนวันนี้</div>
+      <div class="badge" id="rec-badge">0 รายการ</div>
+    </div>
+    <div class="datebar">
+      <span>📅</span>
+      <span id="date-display">—</span>
+      <span style="margin-left:auto;font-size:11px;color:var(--muted)">ตัดยอดเที่ยงคืน (TH)</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th style="text-align:center">ลำดับ</th>
+          <th>เวลา</th>
+          <th>บาร์โค้ด</th>
+          <th>ชื่อสินค้า</th>
+          <th>Lane</th>
+        </tr></thead>
+        <tbody id="rec-body">
+          <tr><td colspan="5" class="empty"><div class="empty-ico">⏳</div>กำลังโหลด...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="side">
+    <div class="panel">
+      <div class="phd"><div class="phd-title">📆 สรุปรายวัน</div></div>
+      <div class="daily-list" id="daily-list">
+        <div class="empty"><div class="empty-ico">📊</div>ไม่มีข้อมูล</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+let lastSeq = 0;
+
+function updateClock(){
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('th-TH');
+}
+setInterval(updateClock,1000); updateClock();
+
+async function loadDate(){
+  const r = await fetch('/api/today_date');
+  const d = await r.json();
+  document.getElementById('date-display').textContent =
+    new Date(d.date).toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+async function loadRecords(){
+  const r  = await fetch('/api/records/today');
+  const rs = await r.json();
+
+  document.getElementById('rec-badge').textContent = rs.length + ' รายการ';
+  document.getElementById('s-count').textContent   = rs.length;
+  document.getElementById('s-seq').textContent     = rs.length ? rs[rs.length-1].seq_no : '—';
+
+  const tbody = document.getElementById('rec-body');
+  if(!rs.length){
+    tbody.innerHTML = `<tr><td colspan="5" class="empty"><div class="empty-ico">📭</div>ยังไม่มีการสแกนวันนี้</td></tr>`;
+    return;
+  }
+
+  // เช็คว่ามีรายการใหม่ไหม
+  const newMax = rs[rs.length-1].seq_no;
+  if(newMax > lastSeq && lastSeq > 0){
+    showToast(`✅ #${newMax} ${rs[rs.length-1].product_name}`);
+  }
+  lastSeq = newMax;
+
+  tbody.innerHTML = [...rs].reverse().map(r=>`<tr>
+    <td class="td-seq">#${r.seq_no}</td>
+    <td class="td-time">${r.timestamp}</td>
+    <td class="td-code">${r.barcode}</td>
+    <td class="td-name">${r.product_name}</td>
+    <td><span class="lane-pill lane-${r.lane_label}"><span class="lane-dot"></span>${r.lane_label}</span></td>
+  </tr>`).join('');
+}
+
+async function loadSummary(){
+  const r  = await fetch('/api/records/summary');
+  const ds = await r.json();
+  document.getElementById('s-days').textContent = ds.length || '—';
+
+  const el = document.getElementById('daily-list');
+  if(!ds.length){
+    el.innerHTML = `<div class="empty"><div class="empty-ico">📊</div>ยังไม่มีข้อมูล</div>`;
+    return;
+  }
+  el.innerHTML = ds.map(d=>`
+    <div class="day-card">
+      <div class="day-card-top">
+        <div class="day-date">${formatDate(d.date)}</div>
+        <div class="day-total">${d.total_scans} ชิ้น</div>
+      </div>
+      <div class="day-meta">
+        <span>สินค้า <b>${d.unique_products}</b> ประเภท</span>
+      </div>
+    </div>`).join('');
+}
+
+async function loadProductCount(){
+  const r  = await fetch('/api/products');
+  const ps = await r.json();
+  document.getElementById('s-products').textContent = ps.length;
+}
+
+function formatDate(s){
+  return new Date(s).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+async function refresh(){
+  await loadRecords();
+  await loadSummary();
+}
+
+loadDate();
+loadProductCount();
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จัดการสินค้า — Conveyor Scan</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0F1A;--panel:#111827;--panel2:#1A2235;--border:#1E2D45;
+  --accent:#00D4FF;--green:#00FF9D;--orange:#FF6B35;--text:#E8EDF5;--muted:#6B7A99;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'IBM Plex Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:20px}
+nav{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 22px;margin-bottom:20px;position:relative;overflow:hidden}
+nav::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--green),var(--accent));animation:slide 3s linear infinite;background-size:200%}
+@keyframes slide{0%{background-position:0%}100%{background-position:200%}}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-ico{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--green),var(--accent));display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo h1{font-size:15px;font-weight:700}
+.logo span{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono'}
+.nav-links{display:flex;gap:6px}
+.nav-link{padding:7px 15px;border-radius:8px;font-size:12px;font-weight:500;text-decoration:none;color:var(--muted);border:1px solid transparent;transition:all .2s}
+.nav-link:hover{color:var(--text);border-color:var(--border)}
+.nav-link.active{color:var(--green);background:rgba(0,255,157,.08);border-color:rgba(0,255,157,.2)}
+.grid{display:grid;grid-template-columns:1fr 350px;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.phd{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--border);background:var(--panel2)}
+.phd-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.badge{font-size:10px;font-family:'IBM Plex Mono';background:rgba(0,255,157,.08);color:var(--green);padding:3px 9px;border-radius:20px;border:1px solid rgba(0,255,157,.2)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--panel2);padding:9px 15px;text-align:left;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(30,45,69,.4);transition:background .15s}
+tbody tr:hover{background:rgba(0,212,255,.04)}
+td{padding:10px 15px}
+.td-code{font-family:'IBM Plex Mono';font-size:11px;color:var(--accent)}
+.td-name{font-weight:500}
+.td-cat{font-size:11px;background:rgba(0,212,255,.08);color:var(--accent);padding:2px 8px;border-radius:4px;display:inline-block}
+.lane-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.lane-ซ้าย{background:rgba(0,212,255,.12);color:var(--accent);border:1px solid rgba(0,212,255,.25)}
+.lane-ขวา{background:rgba(255,107,53,.12);color:var(--orange);border:1px solid rgba(255,107,53,.25)}
+.lane-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.cmd{font-family:'IBM Plex Mono';font-size:11px;color:var(--muted);background:rgba(255,255,255,.05);padding:2px 8px;border-radius:4px}
+.btn-ico{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 9px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .2s;margin-left:3px}
+.btn-ico:hover{border-color:var(--accent);color:var(--accent)}
+.btn-ico.del:hover{border-color:#FF4444;color:#FF4444}
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:12px}
+.form-body{padding:16px;display:flex;flex-direction:column;gap:11px}
+.frow{display:flex;flex-direction:column;gap:4px}
+.frow label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.frow input{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-size:13px;font-family:'IBM Plex Sans Thai';outline:none;transition:border-color .2s}
+.frow input:focus{border-color:var(--accent)}
+.lane-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lane-btn{padding:10px 4px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid var(--border);color:var(--muted);transition:all .2s;user-select:none}
+.lane-btn .lico{font-size:18px;display:block;margin-bottom:3px}
+.lane-btn .lname{display:block;font-size:12px;font-weight:600}
+.lane-btn .lcmd{display:block;font-size:10px;font-family:'IBM Plex Mono';color:var(--muted);margin-top:2px}
+.lane-btn.sel-ซ้าย{border-color:var(--accent);background:rgba(0,212,255,.1);color:var(--accent)}
+.lane-btn.sel-ขวา{border-color:var(--orange);background:rgba(255,107,53,.1);color:var(--orange)}
+.btn-save{background:linear-gradient(135deg,var(--green),rgba(0,255,157,.6));color:#0C0F1A;border:none;padding:11px;border-radius:8px;font-size:13px;font-weight:700;font-family:'IBM Plex Sans Thai';cursor:pointer;transition:opacity .2s,transform .1s;margin-top:2px}
+.btn-save:hover{opacity:.9;transform:translateY(-1px)}
+.btn-cancel{display:none;background:none;border:1px solid var(--border);color:var(--muted);padding:9px;border-radius:8px;cursor:pointer;font-size:12px;font-family:'IBM Plex Sans Thai';margin-top:-4px}
+.btn-cancel:hover{border-color:var(--orange);color:var(--orange)}
+.ref-row{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:var(--panel2);border-radius:8px;border:1px solid var(--border)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:50;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:13px;width:400px;overflow:hidden;animation:pop .2s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--panel2)}
+.modal-hd h3{font-size:13px;font-weight:600}
+.btn-close{background:none;border:none;color:var(--muted);font-size:17px;cursor:pointer;padding:2px 6px;border-radius:4px}
+.btn-close:hover{color:var(--text)}
+.modal-body{padding:20px 18px;font-size:13px;color:var(--muted);line-height:1.7}
+.modal-foot{padding:0 18px 18px;display:flex;gap:8px;justify-content:flex-end}
+.btn-mcancel{background:none;border:1px solid var(--border);color:var(--muted);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px}
+.btn-mdel{background:#FF4444;border:none;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--green);color:var(--green);padding:11px 18px;border-radius:8px;font-size:12px;font-family:'IBM Plex Mono';transform:translateY(70px);opacity:0;transition:all .3s;z-index:200}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.err{border-color:#FF4444;color:#FF4444}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="logo">
+    <div class="logo-ico">📦</div>
+    <div>
+      <h1>Conveyor Scan System</h1>
+      <span>Product Management</span>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="/" class="nav-link">📋 Dashboard</a>
+    <a href="/products" class="nav-link active">🗂️ จัดการสินค้า</a>
+  </div>
+</nav>
+
+<div class="grid">
+  <!-- Table -->
+  <div class="panel">
+    <div class="phd">
+      <div class="phd-title">🗂️ รายการสินค้าที่ลงทะเบียน</div>
+      <div class="badge" id="prod-count">0 รายการ</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>บาร์โค้ด / QR</th>
+          <th>ชื่อสินค้า</th>
+          <th>หมวดหมู่</th>
+          <th>Lane</th>
+          <th>ESP32 CMD</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="prod-tbody">
+          <tr><td colspan="6" class="empty">⏳ กำลังโหลด...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel">
+      <div class="phd"><div class="phd-title" id="form-title">➕ เพิ่มสินค้าใหม่</div></div>
+      <div class="form-body">
+        <input type="hidden" id="edit-bc">
+        <div class="frow">
+          <label>บาร์โค้ด / QR Code *</label>
+          <input id="f-bc" placeholder="เช่น Ballkung หรือ 885000123">
+        </div>
+        <div class="frow">
+          <label>ชื่อสินค้า *</label>
+          <input id="f-name" placeholder="ชื่อสินค้า">
+        </div>
+        <div class="frow">
+          <label>หมวดหมู่</label>
+          <input id="f-cat" placeholder="เช่น เครื่องดื่ม, ขนม">
+        </div>
+        <div class="frow">
+          <label>เส้นทาง Lane *</label>
+          <div class="lane-btns" id="lane-btns">
+            <div class="lane-btn" data-label="ซ้าย" data-cmd="123" onclick="selLane(this)">
+              <span class="lico">⬅️</span><span class="lname">ซ้าย</span><span class="lcmd">123</span>
+            </div>
+            <div class="lane-btn" data-label="ขวา" data-cmd="456" onclick="selLane(this)">
+              <span class="lico">➡️</span><span class="lname">ขวา</span><span class="lcmd">456</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn-save" id="btn-save" onclick="submit()">⚡ บันทึกสินค้า</button>
+        <button class="btn-cancel" id="btn-cancel" onclick="cancelEdit()">✕ ยกเลิกการแก้ไข</button>
+      </div>
+    </div>
+
+    <!-- Lane ref -->
+    <div class="panel">
+      <div class="phd"><div class="phd-title">🔀 Lane Reference</div></div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:8px">
+        <div class="ref-row">
+          <span class="lane-pill lane-ซ้าย"><span class="lane-dot"></span>ซ้าย</span>
+          <span style="font-size:11px;color:var(--muted)">→</span>
+          <span class="cmd">123</span>
+        </div>
+        <div class="ref-row">
+          <span class="lane-pill lane-ขวา"><span class="lane-dot"></span>ขวา</span>
+          <span style="font-size:11px;color:var(--muted)">→</span>
+          <span class="cmd">456</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-bg" id="del-modal">
+  <div class="modal">
+    <div class="modal-hd">
+      <h3>🗑️ ยืนยันการลบ</h3>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      ต้องการลบ <strong id="del-name" style="color:var(--text)"></strong>?<br>
+      <span style="font-size:11px">ข้อมูลจะถูกลบออกจากระบบทั้งหมด</span>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-mcancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-mdel" onclick="confirmDel()">ลบเลย</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let products = [];
+let selLaneData = null;
+let delTarget = null;
+
+async function load(){
+  const r = await fetch('/api/products');
+  products = await r.json();
+  render();
+}
+
+function render(){
+  document.getElementById('prod-count').textContent = products.length + ' รายการ';
+  const tb = document.getElementById('prod-tbody');
+  if(!products.length){
+    tb.innerHTML = `<tr><td colspan="6" class="empty">ยังไม่มีสินค้า — เพิ่มได้เลย 👉</td></tr>`;
+    return;
+  }
+  tb.innerHTML = products.map(p=>`<tr>
+    <td class="td-code">${p.barcode}</td>
+    <td class="td-name">${p.product_name}</td>
+    <td><span class="td-cat">${p.category||'—'}</span></td>
+    <td><span class="lane-pill lane-${p.lane_label}"><span class="lane-dot"></span>${p.lane_label}</span></td>
+    <td><span class="cmd">${p.esp32_command}</span></td>
+    <td>
+      <button class="btn-ico" onclick="startEdit('${p.barcode}')">✏️</button>
+      <button class="btn-ico del" onclick="askDel('${p.barcode}','${p.product_name}')">🗑️</button>
+    </td>
+  </tr>`).join('');
+}
+
+function selLane(el){
+  document.querySelectorAll('.lane-btn').forEach(b=>b.className='lane-btn');
+  el.classList.add(`sel-${el.dataset.label}`);
+  selLaneData = {label: el.dataset.label, cmd: el.dataset.cmd};
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  selLane(document.querySelector('[data-label="ซ้าย"]'));
+  load();
+});
+
+async function submit(){
+  const bc   = document.getElementById('f-bc').value.trim();
+  const name = document.getElementById('f-name').value.trim();
+  if(!bc||!name){ toast('กรุณากรอกบาร์โค้ดและชื่อสินค้า',true); return; }
+  if(!selLaneData){ toast('กรุณาเลือก Lane',true); return; }
+
+  const editBc = document.getElementById('edit-bc').value;
+  const payload = {
+    barcode: bc, product_name: name,
+    category: document.getElementById('f-cat').value.trim()||'-',
+    lane_label: selLaneData.label, esp32_command: selLaneData.cmd
+  };
+
+  const res = editBc
+    ? await fetch(`/api/products/${editBc}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    : await fetch('/api/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+
+  const d = await res.json();
+  if(d.error){ toast('❌ '+d.error,true); return; }
+  toast(editBc ? '✅ แก้ไขแล้ว' : '✅ เพิ่มสินค้าแล้ว');
+  cancelEdit(); load();
+}
+
+function startEdit(bc){
+  const p = products.find(x=>x.barcode===bc);
+  if(!p) return;
+  document.getElementById('edit-bc').value = p.barcode;
+  document.getElementById('f-bc').value    = p.barcode;
+  document.getElementById('f-bc').disabled = true;
+  document.getElementById('f-name').value  = p.product_name;
+  document.getElementById('f-cat').value   = p.category==='-'?'':p.category;
+  document.getElementById('form-title').textContent = '✏️ แก้ไขสินค้า';
+  document.getElementById('btn-save').textContent   = '💾 บันทึกการแก้ไข';
+  document.getElementById('btn-cancel').style.display = 'block';
+  const t = document.querySelector(`[data-label="${p.lane_label}"]`);
+  if(t) selLane(t);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function cancelEdit(){
+  document.getElementById('edit-bc').value = '';
+  document.getElementById('f-bc').value    = '';
+  document.getElementById('f-bc').disabled = false;
+  document.getElementById('f-name').value  = '';
+  document.getElementById('f-cat').value   = '';
+  document.getElementById('form-title').textContent = '➕ เพิ่มสินค้าใหม่';
+  document.getElementById('btn-save').textContent   = '⚡ บันทึกสินค้า';
+  document.getElementById('btn-cancel').style.display = 'none';
+  selLane(document.querySelector('[data-label="ซ้าย"]'));
+}
+
+function askDel(bc,name){
+  delTarget = bc;
+  document.getElementById('del-name').textContent = name;
+  document.getElementById('del-modal').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('del-modal').classList.remove('open');
+  delTarget=null;
+}
+async function confirmDel(){
+  if(!delTarget) return;
+  await fetch(`/api/products/${delTarget}`,{method:'DELETE'});
+  closeModal(); toast('🗑️ ลบสินค้าแล้ว'); load();
+}
+
+function toast(msg,err=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show'+(err?' err':'');
+  setTimeout(()=>t.className='',3000);
+}
+</script>
+</body>
+</html>
